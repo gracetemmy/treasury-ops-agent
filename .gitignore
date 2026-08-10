@@ -1,0 +1,30 @@
+# Repo-root ignores. treasury-ops-agent/.gitignore covers that subtree only,
+# which leaves the root unprotected — a stray .env or key at this level would
+# otherwise be staged by `git add -A`.
+
+# Secrets. The private key that signs treasury transfers lives in .env.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local editor / tooling state — machine-specific, not project state
+.claude/
+.vscode/
+.idea/
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# NOTE: audit/audit_log.jsonl and audit/audit_export.csv are deliberately
+# tracked. They are the evidence the project's claims rest on — the hash
+# chain only means something if the recorded history is in the repo.

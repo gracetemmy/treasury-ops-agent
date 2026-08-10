@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clockwork — Treasury operations, on time, every time.</title>
+<meta name="description" content="An autonomous treasury operations agent for DAOs and onchain protocols. Recurring disbursements, simulated before broadcast, with a tamper-evident audit trail.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+      </svg>
+      <span>Clockwork</span>
+    </a>
+    <nav class="site-nav">
+      <a href="index.html" aria-current="page">Overview</a>
+      <a href="problem.html">Problem</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="proof.html">Proof</a>
+    </nav>
+    <a class="btn btn-sm btn-primary" href="dashboard.html">See it run</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div>
+      <div class="kicker k-indigo">
+        <span class="tick" aria-hidden="true"></span>
+        Autonomous treasury operations
+      </div>
+      <h1>Payroll that runs<br><em>like clockwork.</em></h1>
+      <p class="lede">
+        Recurring onchain disbursements — payroll, grant streams, vendor
+        payments — executed without a human in the loop. Every transfer is
+        simulated before it's broadcast, and every action lands in a
+        hash-chained audit record.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="dashboard.html">See it run</a>
+        <a class="btn" href="how-it-works.html">How it works</a>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Confirmed txs</dt><dd class="mono v-indigo">3</dd></div>
+        <div><dt>Disbursed</dt><dd class="mono">0.0035 <span>ETH</span></dd></div>
+        <div><dt>Network</dt><dd class="mono v-cyan">Base Sepolia</dd></div>
+        <div><dt>Audit chain</dt><dd class="mono v-emerald">VALID</dd></div>
+      </dl>
+    </div>
+
+    <div class="pipeline-shell">
+      <div class="pipeline-head">
+        <span class="mono dim">execution_pipeline</span>
+        <span class="mono live"><span class="tick" aria-hidden="true"></span>live</span>
+      </div>
+      <svg class="pipeline" viewBox="0 0 320 300" fill="none" role="img" aria-label="Pipeline: trigger, simulate, execute, audit.">
+        <defs>
+          <linearGradient id="wire" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4f46e5" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#8b5cf6" stop-opacity=".2"/>
+          </linearGradient>
+        </defs>
+        <path class="rail" d="M40 42 V258" stroke="#e3e7f0" stroke-width="1.6"/>
+        <path class="rail-lit" d="M40 42 V258" stroke="url(#wire)" stroke-width="1.6"/>
+
+        <g class="node" data-step="0">
+          <circle class="ring" cx="40" cy="42" r="11"/><circle class="dot" cx="40" cy="42" r="4"/>
+          <text class="n-title" x="68" y="38">Trigger</text>
+          <text class="n-sub mono" x="68" y="54">schedule fires · frequency_days</text>
+        </g>
+        <g class="node" data-step="1">
+          <circle class="ring" cx="40" cy="114" r="11"/><circle class="dot" cx="40" cy="114" r="4"/>
+          <text class="n-title" x="68" y="110">Simulate</text>
+          <text class="n-sub mono" x="68" y="126">dry run · abort if it would revert</text>
+        </g>
+        <g class="node" data-step="2">
+          <circle class="ring" cx="40" cy="186" r="11"/><circle class="dot" cx="40" cy="186" r="4"/>
+          <text class="n-title" x="68" y="182">Execute</text>
+          <text class="n-sub mono" x="68" y="198">broadcast · poll to completion</text>
+        </g>
+        <g class="node" data-step="3">
+          <circle class="ring" cx="40" cy="258" r="11"/><circle class="dot" cx="40" cy="258" r="4"/>
+          <text class="n-title" x="68" y="254">Audit</text>
+          <text class="n-sub mono" x="68" y="270">tx · gas · outcome · prev_hash</text>
+        </g>
+        <circle class="pulse" cx="40" cy="42" r="3.5"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <h2 class="reveal">Four pages, one story.</h2>
+    <p class="page-lede reveal" style="margin-bottom:2rem;">
+      Each section stands on its own — read what you care about.
+    </p>
+    <div class="tiles">
+      <a class="tile t-cyan reveal" href="problem.html">
+        <span class="tile-num">01</span>
+        <h3>The problem</h3>
+        <p>Why manual treasury ops fails DAOs, and what each failure actually costs.</p>
+        <span class="tile-go">Read →</span>
+      </a>
+      <a class="tile t-violet reveal" href="how-it-works.html">
+        <span class="tile-num">02</span>
+        <h3>How it works</h3>
+        <p>The execution pipeline stage by stage, with the real schemas and failure handling.</p>
+        <span class="tile-go">Read →</span>
+      </a>
+      <a class="tile t-emerald reveal" href="dashboard.html">
+        <span class="tile-num">03</span>
+        <h3>Live dashboard</h3>
+        <p>The audit trail from the running agent, with clickable onchain transactions.</p>
+        <span class="tile-go">Open →</span>
+      </a>
+      <a class="tile t-amber reveal" href="proof.html">
+        <span class="tile-num">04</span>
+        <h3>Proof &amp; scope</h3>
+        <p>What's verified onchain, what's built, and what's honestly still unfinished.</p>
+        <span class="tile-go">Read →</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="brand" style="margin-bottom:.4rem;">
+        <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+        </svg>
+        <span>Clockwork</span>
+      </div>
+      <p class="mono dim sm" style="margin:0;">Treasury operations, on time, every time.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#" data-repo>GitHub ↗</a>
+      <a href="https://sepolia.basescan.org/address/0x55ecA5fb6EE191Df88f44b33261C0d5405392234" target="_blank" rel="noopener">Treasury wallet ↗</a>
+      <span class="mono dim sm">KeeperHub Agents Onchain Hackathon · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

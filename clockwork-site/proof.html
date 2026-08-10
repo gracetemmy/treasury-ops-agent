@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof &amp; scope — Clockwork</title>
+<meta name="description" content="What Clockwork has verified onchain, what's built, the stack it runs on, and what's honestly still unfinished.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+      </svg>
+      <span>Clockwork</span>
+    </a>
+    <nav class="site-nav">
+      <a href="index.html">Overview</a>
+      <a href="problem.html">Problem</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="proof.html" aria-current="page">Proof</a>
+    </nav>
+    <a class="btn btn-sm btn-primary" href="dashboard.html">See it run</a>
+  </div>
+</header>
+
+<main>
+  <section class="page-head wrap">
+    <div class="kicker k-amber">04 · Proof &amp; scope</div>
+    <h1>Why this holds up.</h1>
+    <p class="page-lede">
+      Three real disbursements, verified against a public RPC rather than the
+      service that executed them. Below that: the stack, and an honest list of
+      what isn't finished.
+    </p>
+  </section>
+
+  <section class="section wrap">
+    <div class="score">
+      <article class="card reveal">
+        <h3>Genuinely useful</h3>
+        <p>
+          Recurring disbursement is unglamorous, universal, and still manual
+          at most DAOs. The failure mode isn't theoretical — it's a
+          contributor not getting paid on time.
+        </p>
+      </article>
+      <article class="card c-cyan reveal">
+        <h3>High volume by nature</h3>
+        <p>
+          Payroll, grants and vendor payments recur on their own cadence. The
+          design produces continuous real transaction flow rather than one
+          showcase transfer.
+        </p>
+      </article>
+      <article class="card c-violet reveal">
+        <h3>Auditable by design</h3>
+        <p>
+          The trail is written by the execution wrapper, not narrated by the
+          model. Hash chaining makes tampering detectable, and CSV export is
+          the artifact a governance process actually consumes.
+        </p>
+      </article>
+      <article class="card c-emerald reveal">
+        <h3>Fails safely</h3>
+        <p>
+          Simulation gates the broadcast, deterministic idempotency keys
+          prevent double payment on retry, and permanent errors are separated
+          from transient ones so a bad run stops in seconds.
+        </p>
+      </article>
+    </div>
+
+    <h2 class="reveal" style="margin-top:3.5rem;">Verified onchain</h2>
+    <div class="ledger" style="margin-top:0;">
+      <div class="ledger-card reveal">
+        <h3>vendor-infra</h3>
+        <div class="ledger-row"><span>amount</span><span>0.0005 ETH</span></div>
+        <div class="ledger-row"><span>block</span><span>45080076</span></div>
+        <div class="ledger-row"><span>status</span><span class="v-emerald">confirmed</span></div>
+        <p style="margin:.8rem 0 0;">
+          <a class="mono sm" style="color:var(--indigo);" href="https://sepolia.basescan.org/tx/0xc2aad4ca397cf50f0aa2844f476508dc611c85fb50c771457dcaff96a3816aac" target="_blank" rel="noopener">view tx ↗</a>
+        </p>
+      </div>
+      <div class="ledger-card reveal">
+        <h3>payroll-core-team</h3>
+        <div class="ledger-row"><span>amount</span><span>0.001 ETH</span></div>
+        <div class="ledger-row"><span>block</span><span>45080432</span></div>
+        <div class="ledger-row"><span>status</span><span class="v-emerald">confirmed</span></div>
+        <p style="margin:.8rem 0 0;">
+          <a class="mono sm" style="color:var(--indigo);" href="https://sepolia.basescan.org/tx/0x4deb969881a15de2795131bfae5cdf89475e9e3fdbdbd3d0301cc0626b17d733" target="_blank" rel="noopener">view tx ↗</a>
+        </p>
+      </div>
+      <div class="ledger-card reveal">
+        <h3>grant-milestone-1</h3>
+        <div class="ledger-row"><span>amount</span><span>0.002 ETH</span></div>
+        <div class="ledger-row"><span>block</span><span>45080515</span></div>
+        <div class="ledger-row"><span>status</span><span class="v-emerald">confirmed</span></div>
+        <p style="margin:.8rem 0 0;">
+          <a class="mono sm" style="color:var(--indigo);" href="https://sepolia.basescan.org/tx/0x6ea6c402d3e9164fdf494fc67567b424c8c981071867f115bfb156ac69ce8da2" target="_blank" rel="noopener">view tx ↗</a>
+        </p>
+      </div>
+    </div>
+
+    <h2 class="reveal" style="margin-top:3.5rem;">Three-way reconciliation</h2>
+    <p class="reveal" style="margin:0 0 1.2rem;max-width:64ch;line-height:1.65;">
+      No single record is trusted on its own. <code class="mono">reconcile.py</code>
+      reads the local hash chain, asks KeeperHub for its own execution history,
+      and compares — so a forged entry, an edited log, or a payment we recorded
+      but KeeperHub never saw each fail a different check.
+    </p>
+    <div class="ledger" style="margin-top:0;">
+      <div class="ledger-card reveal">
+        <h3>1 · Local hash chain</h3>
+        <div class="ledger-row"><span>check</span><span>SHA-256 over prev_hash + fields</span></div>
+        <div class="ledger-row"><span>result</span><span class="v-emerald">6/6 links intact</span></div>
+        <p style="margin:.8rem 0 0;" class="mono sm dim">
+          editing any entry breaks the chain at verification
+        </p>
+      </div>
+      <div class="ledger-card reveal">
+        <h3>2 · KeeperHub execution history</h3>
+        <div class="ledger-row"><span>check</span><span>our tx hashes vs. <span class="mono">list_executions</span></span></div>
+        <div class="ledger-row"><span>result</span><span class="v-amber">unconfirmed</span></div>
+        <p style="margin:.8rem 0 0;" class="mono sm dim">
+          direct transfers aren't in workflow history — reported honestly, never assumed
+        </p>
+      </div>
+      <div class="ledger-card reveal">
+        <h3>3 · Public RPC (independent)</h3>
+        <div class="ledger-row"><span>check</span><span><span class="mono">eth_getTransactionReceipt</span> on Base</span></div>
+        <div class="ledger-row"><span>result</span><span class="v-emerald">3/3 confirmed</span></div>
+        <p style="margin:.8rem 0 0;" class="mono sm dim">
+          deliberately NOT via KeeperHub — same-system attestation proves nothing
+        </p>
+      </div>
+    </div>
+
+    <h2 class="reveal" style="margin-top:3.5rem;">The integration detail worth knowing</h2>
+    <div class="callout reveal">
+      <h3>Native transfers need an <em>absent</em> field, not an empty one</h3>
+      <p>
+        The obvious MCP adapter sends every unsupplied optional argument as an
+        explicit JSON <code>null</code>, and the server rejects <code>null</code>
+        on all of them. Since a native ETH transfer requires
+        <code>token_address</code> to be genuinely omitted — empty string, zero
+        address and the native sentinel all fail differently — the adapter
+        could not express a native transfer at all. Driving the MCP client
+        directly and dropping unset keys before the request fixed it.
+      </p>
+    </div>
+
+    <h2 class="reveal" style="margin-top:3.5rem;">Stack</h2>
+    <div class="strip reveal">
+      <span class="strip-label mono dim">Built with</span>
+      <ul class="strip-list">
+        <li>Python</li><li>CrewAI</li><li>KeeperHub MCP</li>
+        <li>Base Sepolia</li><li>Flask</li><li>JSONL + SHA-256</li>
+      </ul>
+    </div>
+
+    <h2 class="reveal" style="margin-top:3.5rem;">What isn't finished</h2>
+    <div class="honest reveal">
+      <h3>Stated plainly, because judges read repos</h3>
+      <ul>
+        <li>
+          The full CrewAI orchestration path hasn't been run end to end. The
+          tool layer beneath it is proven onchain; the LLM-driven layer on top
+          is not. Execution is tested directly so it can be trusted
+          independently of agent reasoning.
+        </li>
+        <li>
+          Gas-aware timing, batching and private routing are designed but not
+          built.
+        </li>
+        <li>
+          The token-swap step has no real action type wired in, and lacks the
+          simulate gating the transfer path has.
+        </li>
+        <li>
+          Balance pre-checks need KeeperHub's workflow API — direct execution
+          doesn't support them.
+        </li>
+        <li>
+          Idempotency keys bucket by calendar month, so they don't yet express
+          the 90-day grant's real period, and dedupe only holds inside
+          KeeperHub's 24-hour window. That covers crash-and-retry, which is the
+          failure this was built for — not a duplicate fired weeks later.
+        </li>
+        <li>
+          Gas is never recorded: KeeperHub relays it and returns no
+          <code>gasUsed</code> inline. The dashboard shows “—” rather than a
+          zero, so that column is currently blank by design, not by accident.
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <nav class="pagenav wrap">
+    <a href="dashboard.html">← Dashboard</a>
+    <span class="spacer"></span>
+    <a href="index.html">Back to overview →</a>
+  </nav>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="brand" style="margin-bottom:.4rem;">
+        <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+        </svg>
+        <span>Clockwork</span>
+      </div>
+      <p class="mono dim sm" style="margin:0;">Treasury operations, on time, every time.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#" data-repo>GitHub ↗</a>
+      <a href="https://sepolia.basescan.org/address/0x55ecA5fb6EE191Df88f44b33261C0d5405392234" target="_blank" rel="noopener">Treasury wallet ↗</a>
+      <span class="mono dim sm">KeeperHub Agents Onchain Hackathon · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

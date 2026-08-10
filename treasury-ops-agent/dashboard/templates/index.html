@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Treasury Ops Agent — Audit Trail</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #14171c; --border: #262b33;
+    --text: #e6e9ec; --muted: #8b94a3;
+    --ok: #3ddc84; --warn: #f5b642; --bad: #f2545b; --accent: #5b8cff;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f7f9; --panel: #ffffff; --border: #e2e5ea; --text: #1a1d21; --muted: #5b6472; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem; background: var(--bg); color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  h1 { font-size: 1.25rem; margin: 0 0 .25rem; }
+  .sub { color: var(--muted); font-size: .85rem; margin-bottom: 1.25rem; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+  .chain-status { padding: .3rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+  .chain-ok { background: rgba(61,220,132,.15); color: var(--ok); }
+  .chain-bad { background: rgba(242,84,91,.15); color: var(--bad); }
+  a.export { color: var(--accent); text-decoration: none; font-size: .85rem; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  th, td { padding: .6rem .8rem; text-align: left; font-size: .82rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  td.tx, td.hash { font-family: ui-monospace, monospace; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  .badge { padding: .15rem .5rem; border-radius: 6px; font-size: .75rem; font-weight: 600; }
+  .badge.success { background: rgba(61,220,132,.15); color: var(--ok); }
+  .badge.failed, .badge.execution_failed { background: rgba(242,84,91,.15); color: var(--bad); }
+  .badge.pending, .badge.simulation_failed { background: rgba(245,182,66,.15); color: var(--warn); }
+  .empty { color: var(--muted); padding: 2rem; text-align: center; }
+  .container { overflow-x: auto; }
+  td.tx a { color: var(--accent); text-decoration: none; }
+  td.tx a:hover { text-decoration: underline; }
+  .stats { display: flex; gap: 1.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: .7rem 1.1rem; }
+  .stat .label { color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; }
+  .stat .value { font-size: 1.35rem; font-weight: 700; margin-top: .15rem; }
+  .stat .value.ok { color: var(--ok); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>Treasury Ops Agent — Audit Trail</h1>
+      <div class="sub">Every disbursement: trigger → simulation → tx → gas used → outcome → timestamp. Auto-refreshes every 5s.</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:1rem;">
+      <span id="chainStatus" class="chain-status">checking…</span>
+      <a class="export" href="/export/csv">Export CSV</a>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="label">Confirmed onchain</div>
+      <div class="value ok" id="statConfirmed">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">Total disbursed</div>
+      <div class="value" id="statTotal">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">Audit entries</div>
+      <div class="value" id="statEntries">—</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <table id="auditTable">
+      <thead>
+        <tr>
+          <th>Timestamp</th><th>Trigger</th><th>Outcome</th>
+          <th>Tx Hash</th><th>Gas Used</th><th>Entry Hash</th>
+        </tr>
+      </thead>
+      <tbody id="auditBody"></tbody>
+    </table>
+    <div id="emptyState" class="empty" style="display:none;">No audit entries yet — run the scheduler to generate one.</div>
+  </div>
+
+<script>
+function badgeClass(outcome) {
+  if (!outcome) return "pending";
+  if (outcome.startsWith("execution_failed")) return "execution_failed";
+  if (outcome.startsWith("simulation_failed")) return "simulation_failed";
+  return outcome;
+}
+function short(s, n=10) {
+  if (!s) return "—";
+  return s.length > n ? s.slice(0, n) + "…" : s;
+}
+const EXPLORER = "https://sepolia.basescan.org/tx/";
+// A real tx hash is 0x + 64 hex chars. Anything else (e.g. a KeeperHub
+// execution_id recorded when the tx hash wasn't available) must not be
+// rendered as an explorer link - it would 404 in front of a judge.
+function isTxHash(s) {
+  return typeof s === "string" && /^0x[0-9a-fA-F]{64}$/.test(s);
+}
+function txCell(tx) {
+  if (!tx) return "—";
+  if (!isTxHash(tx)) return short(tx);
+  return `<a href="${EXPLORER}${tx}" target="_blank" rel="noopener">${short(tx)}</a>`;
+}
+async function refresh() {
+  const res = await fetch("/api/audit");
+  const data = await res.json();
+  const status = document.getElementById("chainStatus");
+  status.textContent = data.chain_valid ? "Audit chain verified" : "Chain verification FAILED";
+  status.className = "chain-status " + (data.chain_valid ? "chain-ok" : "chain-bad");
+
+  const body = document.getElementById("auditBody");
+  const empty = document.getElementById("emptyState");
+  body.innerHTML = "";
+  if (data.entries.length === 0) {
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  let confirmed = 0;
+  for (const e of data.entries) {
+    if (isTxHash(e.submitted_tx) && e.outcome === "completed") confirmed++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${new Date(e.timestamp).toLocaleString()}</td>
+      <td>${e.trigger}</td>
+      <td><span class="badge ${badgeClass(e.outcome)}">${e.outcome}</span></td>
+      <td class="tx" title="${e.submitted_tx || ''}">${txCell(e.submitted_tx)}</td>
+      <td>${e.gas_used ?? '—'}</td>
+      <td class="hash" title="${e.entry_hash}">${short(e.entry_hash)}</td>
+    `;
+    body.appendChild(tr);
+  }
+
+  document.getElementById("statConfirmed").textContent = confirmed;
+  document.getElementById("statEntries").textContent = data.entries.length;
+  document.getElementById("statTotal").textContent =
+    (data.total_disbursed ?? 0).toFixed(4) + " ETH";
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

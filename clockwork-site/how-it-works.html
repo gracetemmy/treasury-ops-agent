@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works — Clockwork</title>
+<meta name="description" content="The Clockwork execution pipeline: trigger, simulate, execute, audit — with real schemas, idempotency keys and failure classification.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+      </svg>
+      <span>Clockwork</span>
+    </a>
+    <nav class="site-nav">
+      <a href="index.html">Overview</a>
+      <a href="problem.html">Problem</a>
+      <a href="how-it-works.html" aria-current="page">How it works</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="proof.html">Proof</a>
+    </nav>
+    <a class="btn btn-sm btn-primary" href="dashboard.html">See it run</a>
+  </div>
+</header>
+
+<main>
+  <section class="page-head wrap">
+    <div class="kicker k-violet">02 · How it works</div>
+    <h1>Four stages, every disbursement.</h1>
+    <p class="page-lede">
+      The agent owns the whole sequence. Audit writing is not delegated to the
+      language model — the tool wrapper records the outcome itself, so the
+      trail can't be skipped by an LLM improvising a nicer-sounding answer.
+    </p>
+  </section>
+
+  <section class="section wrap">
+    <ol class="steps">
+      <li class="step s1 reveal">
+        <div class="step-idx">01</div>
+        <div class="step-body">
+          <h3>Trigger <span class="tag tag-live">shipped</span></h3>
+          <p>
+            A payment in <code>payment_schedule.yaml</code> comes due on its
+            <code>frequency_days</code> cadence. Last-run state is tracked
+            separately from the schedule, so the config stays a clean
+            declaration of intent rather than a mutable log.
+          </p>
+          <pre class="snippet"><span class="c"># config/payment_schedule.yaml</span>
+<span class="k">payments</span>:
+  - <span class="k">id</span>: payroll-core-team
+    <span class="k">to</span>: <span class="g">"0x5cb5004D…52591cD5"</span>
+    <span class="k">amount</span>: <span class="g">0.001</span>
+    <span class="k">frequency_days</span>: <span class="g">30</span></pre>
+        </div>
+      </li>
+
+      <li class="step s2 reveal">
+        <div class="step-idx">02</div>
+        <div class="step-body">
+          <h3>Simulate <span class="tag tag-live">shipped</span></h3>
+          <p>
+            The transfer is dry-run against the chain first. If it would
+            revert, it is never broadcast, and the abort is written to the
+            audit trail with its reason. This gate is not decorative — it
+            caught a malformed parameter during development and refused to
+            send, which is exactly the behaviour you want guarding payroll.
+          </p>
+          <pre class="snippet"><span class="c"># the gate, in effect</span>
+sim = execute_transfer(…, <span class="k">simulate</span>=<span class="g">True</span>)
+<span class="k">if</span> sim.would_revert:
+    audit.write(<span class="r">"aborted_simulation_failed"</span>)
+    <span class="k">return</span>  <span class="c"># nothing broadcast</span></pre>
+        </div>
+      </li>
+
+      <li class="step s3 reveal">
+        <div class="step-idx">03</div>
+        <div class="step-body">
+          <h3>Execute <span class="tag tag-live">shipped</span></h3>
+          <p>
+            Broadcast over KeeperHub's MCP server, then polled to completion
+            rather than assumed. Two details matter more than the happy path:
+          </p>
+          <p>
+            <strong>Idempotency.</strong> The key is
+            <code>payment_id:YYYY-MM</code> — derived deterministically, not a
+            fresh UUID, so a crash mid-flight followed by a retry sends the
+            same key and KeeperHub returns the original result instead of
+            broadcasting again. Simulations use a separate
+            <code>:sim</code> namespace so a dry run can't collide with the
+            real transfer.
+          </p>
+          <p class="mono sm dim" style="margin-top:-.4rem;">
+            Scope, stated precisely: dedupe holds inside KeeperHub's 24-hour
+            window, which covers crash-and-retry — not a duplicate fired weeks
+            later. And the bucket is a calendar month, so it does not yet
+            express the 90-day grant's real period.
+          </p>
+          <p>
+            <strong>Failure classification.</strong> Transient errors
+            (timeouts, congestion) back off exponentially. Permanent ones
+            (bad input, insufficient funds, would-revert) raise immediately,
+            so a bad run fails loudly in seconds instead of limping through
+            a full retry window and reporting a misleading transport error.
+          </p>
+        </div>
+      </li>
+
+      <li class="step s4 reveal">
+        <div class="step-idx">04</div>
+        <div class="step-body">
+          <h3>Audit <span class="tag tag-live">shipped</span></h3>
+          <p>
+            Trigger, simulation result, tx hash, gas used, outcome and
+            timestamp are appended to a hash-chained JSONL log. Each entry
+            commits to the hash of the one before it, so deleting or editing
+            history breaks the chain and is detectable on verification.
+            Exports to CSV for governance review.
+          </p>
+          <pre class="snippet"><span class="k">entry_hash</span> = sha256(
+    prev_hash + trigger + tx + gas + outcome + ts
+)  <span class="c"># tamper-evident, not tamper-proof</span></pre>
+        </div>
+      </li>
+
+      <li class="step s5 reveal">
+        <div class="step-idx">05</div>
+        <div class="step-body">
+          <h3>Gas-aware timing &amp; private routing <span class="tag tag-plan">planned</span></h3>
+          <p>
+            Deferring non-urgent transfers to cheaper blocks, batching
+            same-block disbursements, and routing payroll privately so
+            amounts aren't exposed in the public mempool ahead of
+            settlement. Designed for, not yet built — the execution and
+            audit layers this would sit on are already in place.
+          </p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="callout reveal">
+      <h3>One integration boundary</h3>
+      <p>
+        <code>keeperhub_mcp.py</code> is the only module that talks to
+        KeeperHub. The agents call audit-logging wrappers rather than raw MCP
+        tools, which means the execution path and the record are written
+        together, and a schema change touches exactly one file.
+      </p>
+    </div>
+  </section>
+
+  <nav class="pagenav wrap">
+    <a href="problem.html">← Problem</a>
+    <span class="spacer"></span>
+    <a href="dashboard.html">Dashboard →</a>
+  </nav>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="brand" style="margin-bottom:.4rem;">
+        <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+        </svg>
+        <span>Clockwork</span>
+      </div>
+      <p class="mono dim sm" style="margin:0;">Treasury operations, on time, every time.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#" data-repo>GitHub ↗</a>
+      <a href="https://sepolia.basescan.org/address/0x55ecA5fb6EE191Df88f44b33261C0d5405392234" target="_blank" rel="noopener">Treasury wallet ↗</a>
+      <span class="mono dim sm">KeeperHub Agents Onchain Hackathon · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

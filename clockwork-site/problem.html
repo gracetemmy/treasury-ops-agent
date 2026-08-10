@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The problem — Clockwork</title>
+<meta name="description" content="Why manual and ad-hoc treasury operations fail DAOs: missed cadence, no usable record, silent failure, blind submission.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aura" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+      </svg>
+      <span>Clockwork</span>
+    </a>
+    <nav class="site-nav">
+      <a href="index.html">Overview</a>
+      <a href="problem.html" aria-current="page">Problem</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="proof.html">Proof</a>
+    </nav>
+    <a class="btn btn-sm btn-primary" href="dashboard.html">See it run</a>
+  </div>
+</header>
+
+<main>
+  <section class="page-head wrap">
+    <div class="kicker k-rose">01 · The problem</div>
+    <h1>Treasury ops is still done by hand.</h1>
+    <p class="page-lede">
+      Most DAOs pay contributors from a multisig on a monthly cadence, driven
+      by a spreadsheet and someone's calendar reminder. It works until it
+      doesn't — and when it breaks, it breaks quietly.
+    </p>
+  </section>
+
+  <section class="section wrap">
+    <div class="fail-grid">
+      <article class="fail reveal">
+        <h3>Missed cadence</h3>
+        <p>
+          A signer is asleep, on holiday, or has left the project. Payroll is
+          late because it depends on a specific human being awake and
+          available on a specific day.
+        </p>
+        <span class="cost">cost: contributor trust</span>
+      </article>
+
+      <article class="fail reveal">
+        <h3>No usable record</h3>
+        <p>
+          A block explorer proves <em>that</em> funds moved. It doesn't show
+          what triggered the payment, what amount was expected, or whether it
+          matched an approved budget. That context lives in Discord, if
+          anywhere.
+        </p>
+        <span class="cost">cost: unauditable spend</span>
+      </article>
+
+      <article class="fail reveal">
+        <h3>Silent failure</h3>
+        <p>
+          A reverted transfer and a transfer that was never submitted look
+          identical from the outside: nothing arrived. Both are typically
+          discovered days later, by the person who wasn't paid.
+        </p>
+        <span class="cost">cost: days of delay</span>
+      </article>
+
+      <article class="fail reveal">
+        <h3>Blind submission</h3>
+        <p>
+          Transactions get fired without a dry run. Malformed calls burn gas
+          and turnaround time discovering problems that a simulation would
+          have surfaced for free, before anything was broadcast.
+        </p>
+        <span class="cost">cost: wasted gas + time</span>
+      </article>
+    </div>
+
+    <div class="callout reveal">
+      <h3>The gap isn't automation. It's accountability.</h3>
+      <p>
+        Cron jobs that fire transfers already exist. What's missing is the
+        record that makes automated spending defensible to a governance
+        process: why a payment fired, what was simulated, what actually
+        settled onchain, and proof that the log wasn't edited afterwards.
+        Clockwork treats that record as the primary artifact, not a side
+        effect.
+      </p>
+    </div>
+  </section>
+
+  <nav class="pagenav wrap">
+    <a href="index.html">← Overview</a>
+    <span class="spacer"></span>
+    <a href="how-it-works.html">How it works →</a>
+  </nav>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="brand" style="margin-bottom:.4rem;">
+        <svg class="brand-gear" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="7.4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 3.1"/>
+        </svg>
+        <span>Clockwork</span>
+      </div>
+      <p class="mono dim sm" style="margin:0;">Treasury operations, on time, every time.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#" data-repo>GitHub ↗</a>
+      <a href="https://sepolia.basescan.org/address/0x55ecA5fb6EE191Df88f44b33261C0d5405392234" target="_blank" rel="noopener">Treasury wallet ↗</a>
+      <span class="mono dim sm">KeeperHub Agents Onchain Hackathon · 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
