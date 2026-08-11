@@ -60,20 +60,32 @@ def _parse(result):
 
 
 def _idempotency_key(payment_id: str, simulate: bool) -> str:
-    """Deterministic per payment, per calendar month.
+    """Deterministic per payment, per occurrence.
 
     A fresh UUID per call would make the key useless across process
     restarts: if we crash after broadcasting and then re-run, we would pay
-    twice. Keying on the period the payment covers means a retry returns
-    the original result instead of executing again (24h server window).
+    twice. The key derives the occurrence number from the audit log, so a
+    retry within the same occurrence reuses the SAME key and KeeperHub
+    returns the original result instead of executing again (24h server
+    window). The next occurrence gets runN+1 and a genuinely new key.
+
+    The counter is read here, from the same log both the simulate and the
+    broadcast pass through, so the two calls in one execute_payment share a
+    key without any state passed between them. An aborted occurrence still
+    bumps the counter - which is correct: a retry of that same scheduled
+    payment must NOT reuse a key that was consumed by a different,
+    successful run of the same payment id.
 
     Simulations get a separate namespace so a simulate call can never
     collide with the real broadcast - reusing a key with different
     arguments returns a 409.
     """
     period = datetime.now(timezone.utc).strftime("%Y-%m")
+    trigger = f"scheduled_payment:{payment_id}"
+    prior = [e for e in audit_log.read_all() if e.get("trigger") == trigger]
+    run = len(prior) + 1
     suffix = ":sim" if simulate else ""
-    return f"{payment_id}:{period}{suffix}"
+    return f"{payment_id}:{period}:run{run}{suffix}"
 
 
 def _looks_failed(result) -> bool:

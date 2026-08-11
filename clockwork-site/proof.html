@@ -38,9 +38,9 @@
     <div class="kicker k-amber">04 · Proof &amp; scope</div>
     <h1>Why this holds up.</h1>
     <p class="page-lede">
-      Three real disbursements, verified against a public RPC rather than the
+      Eleven real disbursements, verified against a public RPC rather than the
       service that executed them. Below that: the stack, and an honest list of
-      what isn't finished.
+      what isn't finished — including a bug that misreported a settled payment.
     </p>
   </section>
 
@@ -122,7 +122,7 @@
       <div class="ledger-card reveal">
         <h3>1 · Local hash chain</h3>
         <div class="ledger-row"><span>check</span><span>SHA-256 over prev_hash + fields</span></div>
-        <div class="ledger-row"><span>result</span><span class="v-emerald">6/6 links intact</span></div>
+        <div class="ledger-row"><span>result</span><span class="v-emerald">14/14 links intact</span></div>
         <p style="margin:.8rem 0 0;" class="mono sm dim">
           editing any entry breaks the chain at verification
         </p>
@@ -130,15 +130,15 @@
       <div class="ledger-card reveal">
         <h3>2 · KeeperHub execution history</h3>
         <div class="ledger-row"><span>check</span><span>our tx hashes vs. <span class="mono">list_executions</span></span></div>
-        <div class="ledger-row"><span>result</span><span class="v-amber">unconfirmed</span></div>
+        <div class="ledger-row"><span>result</span><span class="v-emerald">7 matched</span></div>
         <p style="margin:.8rem 0 0;" class="mono sm dim">
-          direct transfers aren't in workflow history — reported honestly, never assumed
+          3 older txs sit beyond the returned history page — reported as unknown, not as a contradiction
         </p>
       </div>
       <div class="ledger-card reveal">
         <h3>3 · Public RPC (independent)</h3>
         <div class="ledger-row"><span>check</span><span><span class="mono">eth_getTransactionReceipt</span> on Base</span></div>
-        <div class="ledger-row"><span>result</span><span class="v-emerald">3/3 confirmed</span></div>
+        <div class="ledger-row"><span>result</span><span class="v-emerald">11/11 confirmed</span></div>
         <p style="margin:.8rem 0 0;" class="mono sm dim">
           deliberately NOT via KeeperHub — same-system attestation proves nothing
         </p>

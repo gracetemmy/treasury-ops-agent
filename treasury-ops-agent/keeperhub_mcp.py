@@ -28,6 +28,7 @@ So we drive the MCP protocol ourselves and only send the keys we actually
 mean. Any kwarg passed as None here is dropped before the call.
 """
 import asyncio
+import json
 import os
 import time
 from pathlib import Path
@@ -59,8 +60,23 @@ _PERMANENT_ERROR_MARKERS = (
     "not found",
     "insufficient funds",
     "would revert",
-    "409",
+    # An idempotency-key conflict. This MUST carry surrounding context: a
+    # bare "409" substring-matched against the whole response body once
+    # flagged a perfectly good transfer as permanently failed, because its
+    # transaction hash happened to contain those digits
+    # (0xbe21acb9852c2e1ed07119dd4090aecf...). The funds had already moved.
+    "409 conflict",
+    "http 409",
+    "status 409",
+    "status code 409",
+    "code: 409",
 )
+
+# A response that reports success is not an error, whatever substrings its
+# hex happens to contain. Checked BEFORE the markers so a settled transfer
+# can never be reclassified as a failure by coincidence.
+_SUCCESS_STATUSES = ("completed", "success", "confirmed", "simulated")
+
 
 
 class KeeperHubMCPError(Exception):
@@ -88,7 +104,29 @@ def _headers() -> dict:
     return {"Authorization": f"Bearer {api_key}"}
 
 
+def _reports_success(message: str) -> bool:
+    """True if the payload states a successful status.
+
+    Parsed as JSON where possible so we're reading the actual `status`
+    field rather than substring-hunting through a body that also contains
+    64 hex characters of transaction hash.
+    """
+    try:
+        blob = json.loads(message)
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(blob, dict):
+        return False
+    status = str(blob.get("status", "")).strip().lower()
+    return status in _SUCCESS_STATUSES
+
+
 def _is_permanent(message: str) -> bool:
+    # A settled transaction is never a permanent error, no matter what its
+    # hex digits spell. This check must come first: it is what stops a real
+    # disbursement from being recorded as execution_failed.
+    if _reports_success(message):
+        return False
     lowered = message.lower()
     return any(marker in lowered for marker in _PERMANENT_ERROR_MARKERS)
 
