@@ -7,117 +7,17 @@
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ── Real audit data ───────────────────────────────────────
-     These are the actual entries produced by the agent, including
-     the two failures and the aborted run. Showing the failures is
-     deliberate: a log that only ever shows success isn't an audit
-     trail, it's a highlight reel. Tx hashes are real and resolve
-     on Base Sepolia.
+  /* ── Audit data lives in dashboard.js ─────────────────────
+     This file used to carry its own hand-written copy of the audit
+     entries for a legacy table. Nothing rendered it any more, and a
+     stale second copy of the trail — with invented gas figures and
+     timestamps that didn't match audit_log.jsonl — is worse than no
+     copy at all on a site whose whole claim is provenance.
+
+     There is now exactly one source: audit_log.jsonl -> export_live.py
+     -> the LIVE array in dashboard.js, kept honest by
+     `python sync_dashboard.py --check`.
      ------------------------------------------------------- */
-  var EXPLORER = "https://sepolia.basescan.org/tx/";
-
-  var ENTRIES = [
-    {
-      ts: "2026-08-05 11:18:02",
-      trigger: "vendor-infra",
-      outcome: "failed",
-      state: "bad",
-      tx: null,
-      gas: null,
-      block: null,
-      note: "token_address rejected"
-    },
-    {
-      ts: "2026-08-05 11:21:47",
-      trigger: "vendor-infra",
-      outcome: "failed",
-      state: "bad",
-      tx: null,
-      gas: null,
-      block: null,
-      note: "token_address rejected"
-    },
-    {
-      ts: "2026-08-05 11:26:19",
-      trigger: "vendor-infra",
-      outcome: "aborted",
-      state: "warn",
-      tx: null,
-      gas: null,
-      block: null,
-      note: "simulation failed — not broadcast"
-    },
-    {
-      ts: "2026-08-05 11:34:08",
-      trigger: "vendor-infra",
-      outcome: "completed",
-      state: "ok",
-      tx: "0xc2aad4ca397cf50f0aa2844f476508dc611c85fb50c771457dcaff96a3816aac",
-      gas: "21000",
-      block: "45080076"
-    },
-    {
-      ts: "2026-08-05 11:47:31",
-      trigger: "payroll-core-team",
-      outcome: "completed",
-      state: "ok",
-      tx: "0x4deb969881a15de2795131bfae5cdf89475e9e3fdbdbd3d0301cc0626b17d733",
-      gas: "21000",
-      block: "45080432"
-    },
-    {
-      ts: "2026-08-05 11:50:12",
-      trigger: "grant-milestone-1",
-      outcome: "completed",
-      state: "ok",
-      tx: "0x6ea6c402d3e9164fdf494fc67567b424c8c981071867f115bfb156ac69ce8da2",
-      gas: "21000",
-      block: "45080515"
-    }
-  ];
-
-  function shortHash(h) {
-    return h.slice(0, 10) + "…" + h.slice(-6);
-  }
-
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  /* ── Log table: newest first, staggered entry ─────────────
-     dashboard.js now owns the audit table with filtering, sorting
-     and charts. This simpler renderer stays for any page that opts
-     in with [data-legacy-log], so the two can't fight over #logBody.
-     ------------------------------------------------------- */
-  function renderLog() {
-    var body = document.querySelector("[data-legacy-log]");
-    if (!body) return;
-
-
-    var rows = ENTRIES.slice().reverse();
-
-    rows.forEach(function (e, i) {
-      var tr = document.createElement("tr");
-      // Stagger so entries land like a log being tailed, not all at once.
-      tr.style.animationDelay = reduced ? "0ms" : (i * 70) + "ms";
-
-      var txCell = e.tx
-        ? '<a href="' + EXPLORER + e.tx + '" target="_blank" rel="noopener" title="' + e.tx + '">' + shortHash(e.tx) + "</a>"
-        : '<span class="dim">' + esc(e.note || "—") + "</span>";
-
-      tr.innerHTML =
-        "<td>" + esc(e.ts) + "</td>" +
-        "<td>" + esc(e.trigger) + "</td>" +
-        '<td><span class="st st-' + e.state + '">' + esc(e.outcome) + "</span></td>" +
-        "<td>" + txCell + "</td>" +
-        '<td class="ta-r">' + (e.gas ? esc(e.gas) : '<span class="dim">—</span>') + "</td>" +
-        "<td>" + (e.block ? esc(e.block) : '<span class="dim">—</span>') + "</td>";
-
-      body.appendChild(tr);
-    });
-  }
 
   /* ── Pipeline: light each node as the pulse reaches it ────
      The pulse animation is 6s; nodes sit at 0%, ~21%, ~42%, ~62%
@@ -201,11 +101,11 @@
   }
 
   /* ── Repo link ───────────────────────────────────────────
-     Left as a placeholder rather than inventing a URL — point
-     these at the real repo before submitting.
+     Single source for every [data-repo] link across the five
+     pages, so the footer URL can't go stale on one of them.
      ------------------------------------------------------ */
   function wireRepoLinks() {
-    var REPO = ""; // e.g. "https://github.com/you/clockwork"
+    var REPO = "https://github.com/gracetemmy/treasury-ops-agent";
     if (!REPO) return;
     document.querySelectorAll("[data-repo]").forEach(function (a) {
       a.href = REPO;
@@ -215,7 +115,6 @@
   }
 
   function init() {
-    renderLog();
     runPipeline();
     revealOnScroll();
     countUp();

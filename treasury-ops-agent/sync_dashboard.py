@@ -23,12 +23,22 @@ PATTERN = re.compile(r"( {2}var LIVE = )\[.*?\n {2}\];", re.DOTALL)
 
 
 def generated_array() -> str:
-    """Run export_live.py and keep just the `var LIVE = [...]` statement."""
-    out = subprocess.run(
+    """Run export_live.py and keep just the `var LIVE = [...]` statement.
+
+    export_live.py exits 2 when it could not reach the RPC. That is not the
+    same as the site being stale, and reporting it as staleness would send
+    someone hunting for a data bug during a network outage - so it is passed
+    through verbatim with its own exit code.
+    """
+    proc = subprocess.run(
         [sys.executable, str(BASE / "export_live.py")],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    match = PATTERN.search(out)
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr)
+        sys.exit(f"cannot verify: export_live.py exited {proc.returncode}")
+
+    match = PATTERN.search(proc.stdout)
     if not match:
         sys.exit("export_live.py produced no LIVE array")
     return match.group(0)
