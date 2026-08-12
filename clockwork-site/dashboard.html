@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f8fc">
 <title>Live dashboard — Clockwork</title>
 <meta name="description" content="Interactive treasury operations dashboard: balance over time, spend by category, execution outcomes, gas analytics and a live pipeline simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="dashboard.css">
 </head>
@@ -30,7 +32,13 @@
       <a href="dashboard.html" aria-current="page">Dashboard</a>
       <a href="proof.html">Proof</a>
     </nav>
-    <a class="btn btn-sm" href="https://sepolia.basescan.org/address/0x55ecA5fb6EE191Df88f44b33261C0d5405392234" target="_blank" rel="noopener">Verify ↗</a>
+    <div class="header-actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+      </button>
+      <a class="btn btn-sm" href="https://sepolia.basescan.org/address/0x55ecA5fb6EE191Df88f44b33261C0d5405392234" target="_blank" rel="noopener">Verify ↗</a>
+    </div>
   </div>
 </header>
 

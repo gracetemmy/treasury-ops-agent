@@ -30,7 +30,42 @@
     { id: "vendor-infra",      label: "Infra vendor",      to: RECIPIENT, amount: 0.0005, freq: 30, cat: "vendor"  }
   ];
 
-  var CAT_COLOR = { payroll: "#4f46e5", grants: "#8b5cf6", vendor: "#0891b2" };
+  /* ── chart colours ──────────────────────────────────────
+     Read from the stylesheet instead of being duplicated here, so the
+     charts follow the active theme. The dark palette is not the light
+     one dimmed - #059669 emerald is unreadable on near-black - so
+     hardcoding hex here would mean two sources of truth that silently
+     drift apart the moment a swatch is tuned.
+
+     Cached because getComputedStyle forces a style recalc and the
+     donut/bars call this per segment; invalidated on themechange.
+     --------------------------------------------------- */
+  // Only used if the stylesheet somehow hasn't applied - an unstyled chart
+  // is worse than a light-mode-coloured one.
+  var FALLBACK = {
+    indigo: "#4f46e5", violet: "#8b5cf6", cyan: "#0891b2",
+    emerald: "#059669", amber: "#d97706", rose: "#e11d48",
+    dim: "#7b859c", surface: "#ffffff"
+  };
+
+  var _css = {};
+  function cssVar(name, fallback) {
+    if (_css[name] === undefined) {
+      var v = "";
+      try {
+        v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      } catch (e) { /* fall through to the fallback */ }
+      _css[name] = v || fallback;
+    }
+    return _css[name];
+  }
+
+  function C(hue) { return cssVar("--" + hue, FALLBACK[hue]); }
+
+  function catColor(cat) {
+    return { payroll: C("indigo"), grants: C("violet"), vendor: C("cyan") }[cat] || C("dim");
+  }
+
   var OPENING_BALANCE = 0.025;
 
   /* ── the real audit trail ───────────────────────────────
@@ -243,21 +278,23 @@
 
     var defs = el("defs");
     var lg = el("linearGradient", { id: "balFill", x1: "0", y1: "0", x2: "0", y2: "1" });
-    lg.appendChild(el("stop", { offset: "0%", "stop-color": "#4f46e5", "stop-opacity": ".28" }));
-    lg.appendChild(el("stop", { offset: "100%", "stop-color": "#4f46e5", "stop-opacity": "0" }));
+    lg.appendChild(el("stop", { offset: "0%", "stop-color": C("indigo"), "stop-opacity": ".28" }));
+    lg.appendChild(el("stop", { offset: "100%", "stop-color": C("indigo"), "stop-opacity": "0" }));
     defs.appendChild(lg); svg.appendChild(defs);
 
     var dLine = pts.map(function (p, i) { return (i ? "L" : "M") + X(i) + "," + Y(p.v); }).join(" ");
     svg.appendChild(el("path", { class: "area", d: dLine + " L" + X(pts.length - 1) + "," + (H - pad.b) + " L" + X(0) + "," + (H - pad.b) + " Z", fill: "url(#balFill)" }));
 
-    var line = el("path", { class: "line", d: dLine, stroke: "#4f46e5" });
+    var line = el("path", { class: "line", d: dLine, stroke: C("indigo") });
     svg.appendChild(line);
 
     var cross = el("line", { class: "crosshair", y1: pad.t, y2: H - pad.b });
     svg.appendChild(cross);
 
     pts.forEach(function (p, i) {
-      svg.appendChild(el("circle", { class: "pt", cx: X(i), cy: Y(p.v), r: pts.length > 40 ? 0 : 3, fill: "#fff", stroke: "#4f46e5", "stroke-width": 2, "data-i": i }));
+      // Point centres use the surface colour, not white: on dark they'd
+      // otherwise be bright dots punched through the line.
+      svg.appendChild(el("circle", { class: "pt", cx: X(i), cy: Y(p.v), r: pts.length > 40 ? 0 : 3, fill: C("surface"), stroke: C("indigo"), "stroke-width": 2, "data-i": i }));
     });
 
     var hit = el("rect", { x: pad.l, y: pad.t, width: W - pad.l - pad.r, height: H - pad.t - pad.b, fill: "transparent", style: "cursor:crosshair" });
@@ -334,7 +371,7 @@
     var tip = tipFor(panel), a = -Math.PI / 2;
     keys.forEach(function (k) {
       var frac = totals[k] / grand, a1 = a + frac * Math.PI * 2;
-      var path = el("path", { class: "seg-arc" + (state.cats[k] ? "" : " muted"), d: arc(a, a1 - 0.012), fill: CAT_COLOR[k], "data-cat": k });
+      var path = el("path", { class: "seg-arc" + (state.cats[k] ? "" : " muted"), d: arc(a, a1 - 0.012), fill: catColor(k), "data-cat": k });
       path.addEventListener("mousemove", function (ev) {
         var pb = panel.getBoundingClientRect();
         showTip(tip, ev.clientX - pb.left, ev.clientY - pb.top,
@@ -388,7 +425,7 @@
       return b.completed + b.failed + b.aborted + b.unknown;
     })) || 1;
     var bw = (W - pad.l - pad.r) / order.length;
-    var colors = { completed: "#059669", aborted: "#d97706", failed: "#e11d48", unknown: "#94a3b8" };
+    var colors = { completed: C("emerald"), aborted: C("amber"), failed: C("rose"), unknown: C("dim") };
     var tip = tipFor(panel);
 
     for (var g = 0; g <= 3; g++) {
@@ -477,7 +514,7 @@
 
     rows.forEach(function (r, i) {
       var h = r.gas / maxG * (H - pad.t - pad.b);
-      var rect = el("rect", { class: "bar", x: pad.l + i * bw + 1.5, y: H - pad.b - h, width: Math.max(bw - 3, 2), height: h, fill: CAT_COLOR[r.cat], rx: 2 });
+      var rect = el("rect", { class: "bar", x: pad.l + i * bw + 1.5, y: H - pad.b - h, width: Math.max(bw - 3, 2), height: h, fill: catColor(r.cat), rx: 2 });
       rect.addEventListener("mousemove", function (ev) {
         var pb = panel.getBoundingClientRect();
         showTip(tip, ev.clientX - pb.left, ev.clientY - pb.top,
@@ -493,8 +530,8 @@
     });
 
     var ay = H - pad.b - avg / maxG * (H - pad.t - pad.b);
-    svg.appendChild(el("line", { x1: pad.l, y1: ay, x2: W - pad.r, y2: ay, stroke: "#e11d48", "stroke-width": 1.2, "stroke-dasharray": "4 4" }));
-    var al = el("text", { class: "axis-label", x: W - pad.r, y: ay - 5, "text-anchor": "end", fill: "#e11d48" });
+      svg.appendChild(el("line", { x1: pad.l, y1: ay, x2: W - pad.r, y2: ay, stroke: C("rose"), "stroke-width": 1.2, "stroke-dasharray": "4 4" }));
+      var al = el("text", { class: "axis-label", x: W - pad.r, y: ay - 5, "text-anchor": "end", fill: C("rose") });
     al.textContent = "avg " + Math.round(avg).toLocaleString();
     svg.appendChild(al);
     host.appendChild(svg);
@@ -564,16 +601,16 @@
 
     var bal = OPENING_BALANCE, series = [OPENING_BALANCE];
     rows.forEach(function (r) { bal -= r.amount; series.push(bal); });
-    spark($("#sparkBalance"), series, "#0891b2");
+    spark($("#sparkBalance"), series, C("cyan"));
 
     var cum = 0, ser2 = [0];
     rows.forEach(function (r) { cum += r.amount; ser2.push(cum); });
-    spark($("#sparkDisbursed"), ser2, "#4f46e5");
+    spark($("#sparkDisbursed"), ser2, C("indigo"));
 
     var win = [], okc = 0;
     rows.forEach(function (r, i) { if (r.outcome === "completed") okc++; win.push(okc / (i + 1) * 100); });
-    spark($("#sparkRate"), win.length > 1 ? win : [0, rate], "#059669");
-    spark($("#sparkGas"), gassed.length > 1 ? gassed.map(function (r) { return r.gas; }) : [0, avgGas], "#d97706");
+    spark($("#sparkRate"), win.length > 1 ? win : [0, rate], C("emerald"));
+    spark($("#sparkGas"), gassed.length > 1 ? gassed.map(function (r) { return r.gas; }) : [0, avgGas], C("amber"));
   }
 
   /* ── audit table ────────────────────────────────────────── */
@@ -937,6 +974,13 @@
     setInterval(tickCountdowns, 1000);
     renderAll();
     window.addEventListener("resize", function () { drawBalance(); drawOutcomes(); drawGas(); });
+
+    // Repaint on theme change. The cache has to be dropped first, or every
+    // chart redraws itself in the colours of the theme we just left.
+    window.addEventListener("themechange", function () {
+      _css = {};
+      renderAll();
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
